@@ -277,16 +277,17 @@ function schedule() {
   if (!game || game.winners.length) return
   if (game.reveal) {
     if (auto) {
+      const duration = Object.keys(links).length ? 5100 : 2800
       const bar = $('.clock')
       if (bar && !matchMedia('(prefers-reduced-motion: reduce)').matches)
         bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], {
-          duration: 5100,
+          duration,
           fill: 'forwards',
         })
       timer = setTimeout(() => {
         advance(game)
         sync()
-      }, 5100)
+      }, duration)
     }
   } else if (table.players[game.lead].ai) {
     timer = setTimeout(() => {
@@ -313,7 +314,7 @@ function board() {
         ? 'Gleichstand!'
         : wins(r.winner) + ' den Stich!'
       : turn
-        ? 'Wähle eine Kategorie'
+        ? 'Du bist dran!'
         : who(lead) + ' wählt …'
   const subtitle = end
     ? winners.map(who).join(' & ') + ' · ' + counts[winners[0]] + ' Karten'
@@ -322,9 +323,16 @@ function board() {
         ' · ' +
         r.count +
         ' Karten' +
-        (r.draw ? ' · Losentscheid' : r.next.length ? ' · Stechen folgt' : '')
+        (r.draw ? ' · Losentscheid' : '') +
+        '<br><strong>' +
+        (r.next.length
+          ? 'Stechen in derselben Kategorie'
+          : me === lead
+            ? 'Als Nächstes wählst du.'
+            : 'Als Nächstes wählt ' + who(lead) + '.') +
+        '</strong>'
       : turn
-        ? 'Der höchste Wert gewinnt. „?“ erklärt ihn.'
+        ? 'Wähle einen Wert. „?“ zeigt die Rechnung.'
         : own === null
           ? 'Dein Stapel ist leer. Du schaust zu.'
           : 'Gleich werden die Karten aufgedeckt.'
@@ -339,7 +347,7 @@ function board() {
       ${show ? art(id) : person(p, s)}
       <div class="player"><strong>${who(s)}${p.ai ? ' · KI' : ''}</strong>
       <small>${show ? cards[id].name : counts[s] === 0 ? 'Ausgeschieden' : active ? 'Am Zug' : r ? 'Wartet' : 'Verdeckt'}</small></div>
-      ${value ? '<b>' + value + '</b>' : ''}
+      ${show ? btn('result' + s, '<b>' + value + '</b>' + icon('rules'), 'value-help', value + ' von ' + cards[id].name + ' erklären') : ''}
       <span class="count" aria-label="${counts[s]} Karten">${icon('deck')} ${counts[s]}</span></div>`
     })
     .join('')
@@ -419,8 +427,13 @@ document.addEventListener('click', async (e) => {
       el.closest('dialog').close()
       break
     case 'explain':
-      explain(Number(el.closest('.card').dataset.id), s)
+      explain(Number(el.closest('.card').dataset.id), s, el.closest('.hand') && table.game.reveal)
       break
+    case 'result': {
+      const r = table.game.reveal
+      explain(r.played[s], r.col, r)
+      break
+    }
     case 'rules':
       rules()
       break

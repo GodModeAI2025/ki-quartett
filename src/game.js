@@ -35,7 +35,10 @@ function compare(g, col, players) {
   if (winner === null) return
   g.hands[winner].push(...shuffle(g.pool))
   g.pool = []
-  g.lead = winner
+  // Ein Stechen gehört noch zum ursprünglichen Zug. Erst der entschiedene Stich gibt die Wahl weiter.
+  do {
+    g.lead = (g.lead + 1) % g.hands.length
+  } while (!g.hands[g.lead].length)
   const max = Math.max(...g.hands.map((h) => h.length))
   if (g.round === g.limit || g.hands.filter((h) => h.length).length === 1)
     g.winners = g.hands.flatMap((h, s) => (h.length === max ? [s] : []))

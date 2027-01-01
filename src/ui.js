@@ -49,7 +49,7 @@ const explanations = [
     'Hier gewinnt der höhere Preis. 4,00 $ schlagen also 1,01 $, auch wenn die zweite KI günstiger ist.',
   ],
   [
-    'Wie offen ist das Modell? Punkte gibt es zum Beispiel dafür, dass andere die KI selbst betreiben dürfen und der Anbieter erklärt, mit welchen Daten und Methoden er sie trainiert hat.',
+    'Wie viel können andere über die KI erfahren und selbst nachprüfen? Für das Modell, die Trainingsdaten und das Trainingsverfahren gibt es je bis zu 6 Punkte. Die Summe wird auf 100 umgerechnet.',
     'Die Skala reicht von 0 bis 100. 83 Punkte schlagen 44. Die Zahl sagt nichts darüber aus, wie oft die KI richtig antwortet.',
   ],
   [
@@ -67,17 +67,67 @@ function meaning(i) {
   return `<p>${definition}</p><p class="example">${example}</p>`
 }
 
-export function explain(id, i) {
+function calculation({ stats, openness }, i) {
+  const n = stats[i]
+  if (n === null)
+    return '<p class="missing">„k. A.“ bedeutet „keine Angabe“. Der Wert fehlt und verliert gegen jeden bekannten Wert, auch gegen 0. Das Spiel schätzt ihn nicht.</p>'
+  let text
+  if (i === 0)
+    text =
+      'Wissensarbeit, Programmieren, Wissenschaft und allgemeine Aufgaben zählen je 25 %. Die einzelnen Tests innerhalb eines Bereichs zählen unterschiedlich viel.<br>Rechenbeispiel mit fiktiven Punkten<br><b>(70 + 50 + 80 + 60) ÷ 4 = 65</b><br>Für diese Karte liegt nur das Gesamtergebnis vor. Die vier Teilwerte fehlen.'
+  if (i === 1)
+    text = `Pro Anfrage zählen die ausgegebenen Tokens geteilt durch die gesamte Dauer. Die Karte zeigt den Durchschnitt. Die Einzelmessungen fehlen.<br>Beispiel mit diesem Tempo<br><b>${n * 2} Tokens ÷ 2 Sekunden = ${n} tok/s</b>`
+  if (i === 2)
+    text =
+      'Für Eingabe, zwischengespeicherte Eingabe und Ausgabe gilt jeweils Menge × Tarif. Die Summe wird durch die Zahl der Aufgaben geteilt. Die Testreihen zählen wie bei Intelligenz unterschiedlich stark.<br>Beispiel mit erfundenen Kosten<br><b>(2 $ + 1 $ + 5 $) ÷ 20 Aufgaben = 0,40 $</b><br>Für diese Karte fehlen Verbrauch und Einzeltarife. Gespeichert ist der Durchschnitt.'
+  if (i === 3) {
+    if (!openness)
+      text = `Nur der Endwert ist bekannt. Zurückgerechnet entspricht er etwa <b>${n} ÷ 100 × 18 ≈ ${Math.round((n * 18) / 100)} Punkten</b>. Wie sie sich bei dieser Version verteilen, ist unbekannt.`
+    else {
+      const [access, data, method] = openness.map((v) => v.toLocaleString('de-DE'))
+      text = `Zugang und Lizenz · <b>${access} / 6</b><br>Trainingsdaten · <b>${data} / 6</b><br>Trainingsverfahren · <b>${method} / 6</b><br><b>(${access} + ${data} + ${method}) ÷ 18 × 100 ≈ ${n}</b><br>Das Spiel rundet erst am Ende auf ganze Punkte.`
+    }
+  }
+  if (i === 4)
+    text = `Das Spiel vergleicht zuerst das Jahr und dann den Monat. Dafür speichert es beide als eine Zahl.<br><b>${Math.floor(n / 100)} × 100 + ${n % 100} = ${n}</b><br>Der genaue Tag spielt keine Rolle.`
+  if (i === 5)
+    text =
+      'Die Karte übernimmt das Wochenlimit eines Angebots direkt. Es lässt sich weder aus dem Preis noch aus der Leistung des Modells ableiten. Je nach Tarif kann es anders ausfallen.'
+  return `<div class="example"><h3>So entsteht der Wert</h3>${text}</div>`
+}
+
+function comparison(r) {
+  const values = r.played.filter((id) => id !== null).map((id) => cards[id].stats[r.col])
+  values.sort((a, b) => (b ?? -1) - (a ?? -1))
+  const reason = r.draw
+    ? 'Niemand an der Spitze hat noch Karten. Das Los entscheidet.'
+    : r.next.length
+      ? 'Gleichstand an der Spitze. Die Führenden mit Karten legen nach.'
+      : values[0] === values[1]
+        ? 'Bei Gleichstand gewinnt, wer als Einziger noch nachlegen kann.'
+        : 'Der höchste Wert gewinnt. Die anderen Kategorien zählen nicht.'
+  return `<div class="example"><h3>In diesem Stich</h3><b>${values.map((v, i) => (i ? (v === values[i - 1] ? ' = ' : ' > ') : '') + display(v, r.col)).join('')}</b><br>${reason}</div>`
+}
+
+export function explain(id, i, reveal) {
   const { name, stats } = cards[id]
   const d = $('#explanation')
-  const missing =
-    stats[i] === null
-      ? '<p class="missing">„k. A.“ bedeutet „keine Angabe“. Der Wert fehlt und verliert gegen jeden bekannten Wert, auch gegen 0.</p>'
-      : ''
   d.innerHTML = `<div class="dialoghead"><h2 id="categoryTitle">${categories[i]}</h2>${btn('close', icon('close'), 'round', 'Schließen')}</div>
     <div class="reading">${icon(i)}${name}<b>${display(stats[i], i)}</b></div>
-    ${meaning(i)}${missing}${btn('close', icon('back') + 'Zurück zur Karte', 'small')}`
+    ${reveal?.col === i ? comparison(reveal) : ''}
+    <p>${explanations[i][0]}</p>${calculation(cards[id], i)}
+    ${
+      i === 3
+        ? `<details><summary>Wofür gibt es Punkte?</summary>
+    <p><b>Modell</b> · Je 0 bis 3 Punkte für den Zugang und die Nutzungsrechte. Die volle Punktzahl gibt es, wenn alle das Modell herunterladen und ohne wesentliche Einschränkungen geschäftlich nutzen dürfen.</p>
+    <p><b>Daten</b> · Je 0 bis 3 Punkte für den Zugang zu Trainingsdaten und die Rechte daran. Die Werte für Grundtraining und Nachtraining werden gemittelt. So entstehen halbe Punkte.</p>
+    <p><b>Verfahren</b> · Je 0 bis 3 Punkte für die technische Beschreibung und den Trainingscode. Allein den Aufbau der KI zu beschreiben bringt einen Punkt.</p>
+    <p>Beispiel mit Karte D3<br><b>(6 + 3 + 6) ÷ 18 × 100 ≈ 83</b></p></details>`
+        : ''
+    }
+    <p>${explanations[i][1]}</p>${btn('close', icon('back') + 'Zurück', 'small')}`
   d.showModal()
+  d.scrollTop = 0
 }
 
 export function card(id, { play = false, mark = -1, preview = false } = {}) {
@@ -139,10 +189,12 @@ export function rules() {
   <li><b>Trumpf wählen.</b> Alle bekommen gleich viele Karten. Der Gastgeber beginnt. Tippe auf einen Wert, um ihn zu spielen. Das Fragezeichen daneben erklärt ihn, ohne einen Zug auszulösen.</li>
   <li><b>Vergleichen.</b> Alle decken gleichzeitig auf. Der höchste Wert gewinnt, auch beim Preis. Beim Datum gewinnt der neueste Monat. „Unbegrenzt“ schlägt jede Zahl, „k. A.“ verliert gegen jeden bekannten Wert.</li>
   <li><b>Gleichstand?</b> Nur die Führenden legen in derselben Kategorie nach. Wer keine Karte mehr hat, kann nicht nachlegen. Kann niemand nachlegen, entscheidet das Los unter den Führenden.</li>
-  <li><b>Karten gewinnen.</b> Wer den Stich gewinnt, bekommt alle aufgedeckten Karten gemischt unter den eigenen Stapel und wählt als Nächstes.</li>
+  <li><b>Reihum wählen.</b> Wer den Stich gewinnt, bekommt alle aufgedeckten Karten gemischt unter den eigenen Stapel. Die Wahl geht nach jedem entschiedenen Stich zum nächsten Platz mit Karten, unabhängig vom Sieg.</li>
   <li><b>Spielende.</b> Klassisch gewinnt, wer alle 36 Karten hat. Im Kurzspiel gewinnt nach zwölf Stichen der größte Stapel. Gleichstand bedeutet einen geteilten Sieg.</li></ol>
+  <h3>Wie wählt die KI?</h3>
+  <p>Für jeden bekannten Wert zählt die KI, wie viele andere Karten er schlägt. Pro Kategorie addiert sie eine Zufallszahl von 0 bis unter 10 und wählt die höchste Summe. Dieser Zufall beeinflusst nur die Wahl. Im Stich zählt allein der Kartenwert.</p>
   <h3>Was bedeuten die Werte?</h3>
   ${categories.map((label, i) => `<details><summary>${label}</summary>${meaning(i)}</details>`).join('')}
-  <p>„k. A.“ bedeutet „keine Angabe“. Die Karten zeigen feste Spielwerte. Preise und Wochenkontingente können je nach Angebot abweichen.</p>`,
+  <p>„k. A.“ bedeutet „keine Angabe“. Die Karten zeigen feste Spielwerte. Preise und Wochenkontingente können je nach Angebot abweichen. Tippe auf „?“ an der Karte für den Rechenweg oder auf einen aufgedeckten Wert für den Vergleich.</p>`,
   )
 }

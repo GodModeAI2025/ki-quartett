@@ -53,11 +53,13 @@ try {
   await Promise.all([p[1], host].map((page) => page.keyboard.press('Escape')))
   assert.equal(await host.locator('button.stat').count(), 6)
   let turns = 0
+  let expected = 0
   for (;;) {
     await Promise.all(p.map((page) => wait(page, '.board:not(.show)')))
     const leads = await Promise.all(p.map((page) => page.locator('.score.active').getAttribute('data-seat')))
     assert.equal(new Set(leads).size, 1)
     const active = +leads[0]
+    assert.equal(active, expected, 'Die Wahl geht reihum')
     const hands = await Promise.all(p.map((page) => page.locator('.face b').allTextContents()))
     assert.equal(new Set(hands.flat()).size, hands.flat().length)
     for (const [i, page] of p.entries())
@@ -85,6 +87,8 @@ try {
       if (turns === 1) await act(host, 'auto')
       const tie = (await button(host, 'next').textContent()) === 'Stechen'
       if (!tie) {
+        expected = [1, 2, 3, 4].map((step) => (active + step) % 4).find((s) => Number(scores[0][s][3]) > 0)
+        assert.match(await p[expected].innerText('.info'), /Als Nächstes wählst du/)
         await act(host, 'next')
         break
       }

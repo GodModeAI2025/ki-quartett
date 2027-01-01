@@ -17,6 +17,18 @@ test('36 verschiedene Modelle in neun vollständigen Quartetten', () => {
     for (const [col, v] of c.stats.entries()) assert(!/undefined|NaN/.test(display(v, col)))
   }
 })
+test('Transparenz ergibt den bisherigen Kartenwert, auch bei halben Punkten', () => {
+  const scored = cards.filter((c) => c.openness)
+  assert.deepEqual(
+    scored.map((c) => c.stats[3]),
+    [33, 83, 83, 39, 33, 39, 53, 53, 44, 28, 33, 44, 44],
+  )
+  for (const { openness } of scored) assert(openness.every((v) => v >= 0 && v <= 6))
+  assert.deepEqual(
+    cards.filter((c) => c.stats[3] !== null && !c.openness).map((c) => c.code),
+    ['E4', 'H4'],
+  )
+})
 test('Geheime Karten, Plätze und Eingaben', () => {
   const g = deal([0, 2, 3])
   assert.deepEqual(view(g, 2), {
@@ -52,18 +64,40 @@ test('Preise, k. A., Datum und unbegrenzte Prompts', () => {
     assert.deepEqual(g.winners, [0])
   }
 })
-test('Stechen nur unter Führenden, Pot bleibt, Sieger eröffnet', () => {
+test('Auch nach einer Niederlage wählt jeder reihum, leere Plätze werden übersprungen', () => {
+  for (const limit of [0, 12]) {
+    const g = deal([0, 2, 3], limit)
+    g.hands = [[18, 19, 17, 3], [], [4, 11, 12, 14], [0, 32, 1, 2]]
+    for (const seat of [0, 2, 3]) {
+      assert.equal(g.lead, seat)
+      assert(pick(g, seat, 0))
+      assert.equal(g.reveal.winner, 3)
+      advance(g)
+    }
+    assert.equal(g.lead, 0)
+    assert(pick(g, 0, 1))
+  }
+})
+test('Stechen bleibt beim selben Stich und verbraucht keinen zusätzlichen Zug', () => {
   const g = deal([0, 1, 2])
-  g.hands = [[4, 2, 10], [8, 0, 6], [1, 32, 12], []]
+  g.hands = [[4, 0, 10], [8, 2, 6], [1, 32, 12], []]
   pick(g, 0, 0)
   assert.deepEqual(g.reveal.next, [0, 1])
   advance(g)
-  assert.equal(g.reveal.winner, 1)
+  assert.equal(g.reveal.winner, 0)
   assert.equal(g.reveal.count, 5)
   assert.deepEqual(g.hands[2], [32, 12])
   advance(g)
   assert.equal(g.lead, 1)
   assert.equal(g.round, 2)
+})
+test('Wer die letzte Karte verliert, wird bei der nächsten Wahl ausgelassen', () => {
+  const g = deal([0, 1, 3])
+  g.hands = [[0, 5], [2], [], [4, 9]]
+  pick(g, 0, 0)
+  advance(g)
+  assert.equal(g.lead, 3)
+  assert(pick(g, 3, 0))
 })
 test('Kein Nachlegen möglich oder nur noch eine Person', () => {
   const g = deal([0, 1])

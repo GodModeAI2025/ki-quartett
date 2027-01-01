@@ -56,10 +56,23 @@ try {
         await press('deck')
         assert.equal(await page.locator('.gallery button').count(), 36)
         await snapshot('Deck')
+        for (const [id, formula] of [
+          [14, '(6 + 3 + 6) ÷ 18 × 100 ≈ 83'],
+          [20, '(6 + 0,5 + 3) ÷ 18 × 100 ≈ 53'],
+          [19, 'Nur der Endwert ist bekannt'],
+        ]) {
+          await press('see' + id)
+          await press('explain3')
+          assert((await page.innerText('#explanation')).includes(formula))
+          await press('close')
+          await press('deck')
+        }
         await press('see34')
         assert.equal(await page.locator('#modal .face b').textContent(), 'Grok 5')
         await press('explain3')
         assert.match(await page.innerText('#explanation'), /keine Angabe/)
+        await page.locator('#explanation summary').click()
+        assert.match(await page.innerText('#explanation'), /Trainingscode/)
         await page.keyboard.press('ArrowRight')
         await page.keyboard.press('Escape')
         assert.equal(await page.locator('#modal .face b').textContent(), 'Grok 5')
@@ -95,6 +108,7 @@ try {
           assert((await row.innerText()).includes(await page.innerText('#categoryTitle')))
           assert.equal(await page.innerText('#explanation .reading b'), value)
           assert.equal(await page.locator('#explanation .missing').count(), value === 'k. A.' ? 1 : 0)
+          if (value !== 'k. A.') assert.match(await page.innerText('#explanation'), /So entsteht der Wert/)
           if (i === 3) await snapshot('Transparenz')
           await press('close')
           assert.equal(await page.innerText('.hand'), original)
@@ -109,6 +123,15 @@ try {
         assert.equal(await page.locator('.score b').count(), 4)
         await press('explain1')
         assert.match(await page.innerText('#explanation'), /Textbaustein/)
+        assert.match(await page.innerText('#explanation'), /In diesem Stich/)
+        await press('close')
+        await press('result2')
+        const values = await page.locator('.score b').allTextContents()
+        assert.equal(await page.innerText('#explanation .reading b'), values[2])
+        assert.deepEqual(
+          (await page.innerText('#explanation .example b')).match(/\d+ tok\/s/g),
+          values.sort((a, b) => parseInt(b) - parseInt(a)),
+        )
         await press('close')
         await snapshot('Vergleich')
         await press('next')

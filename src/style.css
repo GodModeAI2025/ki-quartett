@@ -525,8 +525,28 @@ details:last-of-type {
   border-left: 3px solid var(--gold);
   color: var(--paper);
 }
-.missing {
-  margin-bottom: 18px;
+#explanation .small,
+#explanation .missing {
+  margin: 16px 0;
+}
+#explanation details p {
+  margin-bottom: 12px;
+}
+.example h3,
+.info strong {
+  color: var(--gold);
+}
+.value-help {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  flex: none;
+}
+.value-help .icon {
+  color: var(--gold);
+  width: 18px;
+  height: 18px;
 }
 #explanation .round {
   flex-shrink: 0;

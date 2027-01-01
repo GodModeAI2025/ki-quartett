@@ -30,9 +30,13 @@ try {
   await shot()
   await press('start')
   let count = 0
+  const choices = []
   while (!(await page.locator('.finish').count())) {
     if (count < 5) await shot()
-    if (await page.locator('button.stat').count()) await press('pick' + (count % 6))
+    if (await page.locator('button.stat').count()) {
+      choices.push(await page.locator('.kicker').textContent())
+      await press('pick' + (count % 6))
+    }
     await page.waitForSelector('.show', { timeout: 5000 })
     if (!count) await press('auto')
     if (count < 5) await shot()
@@ -41,6 +45,7 @@ try {
     if (++count > 36) throw Error('Kein Ende')
   }
   assert.equal(i, 12)
+  assert.deepEqual(choices.slice(0, 3), ['Stich 1 / 12', 'Stich 5 / 12', 'Stich 9 / 12'])
   assert.deepEqual(issues, [])
   console.log(await page.locator('.info').innerText())
   await press('again')
