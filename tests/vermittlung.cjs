@@ -1,5 +1,6 @@
 // Nachgebildete PeerJS-Vermittlung für Tests, damit der öffentliche Dienst nicht belastet wird
 module.exports = () => {
+  const assert = require('node:assert/strict')
   const da = new Map()
   return (seite) =>
     seite.routeWebSocket(/0\.peerjs\.com/, (ws) => {
@@ -8,6 +9,9 @@ module.exports = () => {
       ws.onMessage((t) => {
         const m = JSON.parse(t)
         if (m.type === 'HEARTBEAT') return
+        if (m.type === 'ANSWER') {
+          assert.deepEqual(Object.keys(m.payload).sort(), ['connectionId', 'sdp', 'type'])
+        }
         const z = da.get(m.dst)
         z
           ? z.send(JSON.stringify({ ...m, src: id }))

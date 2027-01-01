@@ -125,11 +125,15 @@ export class Wire {
       }
     };
     ws.onerror = () => ws.close();
-    ws.onclose = () => {
+    ws.onclose = (e) => {
       this.clear(timer);
       if (!valid()) return;
       clearInterval(this.beat);
       this.online = false;
+      if (e.code === 1008) {
+        this.events.denied();
+        return;
+      }
       this.notice('Vermittlung unterbrochen. Bestehende Verbindungen bleiben aktiv. Neuer Versuch folgt.');
       this.attempt = (this.attempt || 0) + 1;
       this.reopen = this.later(() => this.broker(), Math.min(16000, this.attempt * 2100));
@@ -237,7 +241,9 @@ export class Wire {
     };
     l.describe = async (type, sdp) => {
       await pc.setLocalDescription(sdp);
-      send(type, { sdp, label: this.protocol, reliable: true, serialization: 'raw' });
+      // Die Kanaloptionen gehören bei PeerJS ausschließlich ins Angebot.
+      if (type === 'OFFER') send(type, { sdp, label: this.protocol, reliable: true, serialization: 'raw' });
+      else send(type, { sdp });
       for (const candidate of l.candidates) send('CANDIDATE', { candidate });
       l.candidates = null;
     };

@@ -75,6 +75,7 @@ export function connect(code, host, events) {
     { id: 'ki-quartett-' + seat, key, host },
     {
       ready: events.ready,
+      denied: () => events.down('Die Vermittlung hat abgelehnt. Bitte später erneut versuchen.'),
       status: events.status,
       retry: () => events.down('Platz nicht erreichbar. Bitte eine neue Einladung anfordern.'),
       down: () => events.down('Verbindung getrennt.'),

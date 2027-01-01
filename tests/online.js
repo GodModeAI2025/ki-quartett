@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 
 const url = process.env.URL_GAME || pathToFileURL(process.cwd() + '/index.html').href
 const live = process.env.LIVE === '1'
-const browser = await chromium.launch()
+const browsers = []
 const p = [],
   errors = [],
   broker = local()
@@ -13,7 +13,9 @@ const button = (page, id) => page.locator('[data-act="' + id + '"]')
 const act = (page, id) => button(page, id).last().click({ timeout: 5000 })
 const wait = (page, selector) => page.locator(selector).first().waitFor({ timeout: 15000 })
 try {
-  for (const name of ['Anna', 'Ben', 'Caro', 'Dani']) {
+  for (let i = 0; i < 4; i++) {
+    const browser = await chromium.launch()
+    browsers.push(browser)
     const page = await browser.newPage({ viewport: { width: p.length % 2 ? 375 : 1200, height: 840 } })
     p.push(page)
     page.on('pageerror', (e) => errors.push(e.message))
@@ -106,8 +108,10 @@ try {
   console.log('Revanche, KI-Ersatz und Schließen OK')
 } catch (err) {
   console.log(errors)
-  for (const page of p) console.log((await page.locator('main').innerText()).slice(0, 380))
+  for (const page of p)
+    if (await page.locator('main').count())
+      console.log((await page.locator('main').innerText()).slice(0, 380))
   throw err
 } finally {
-  await browser.close()
+  await Promise.all(browsers.map((b) => b.close()))
 }
