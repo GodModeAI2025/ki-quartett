@@ -1,4 +1,4 @@
-import { $, escape, btn, icon, art, card, landing, dialog, gallery, detail, rules } from './ui.js'
+import { $, escape, btn, icon, art, card, landing, dialog, gallery, detail, rules, explain } from './ui.js'
 import { cards, categories, display } from './cards.js'
 import { deal, view, choice, pick, advance } from './game.js'
 import { cleanName, connect, parseCode, inviteCode, validTable } from './network.js'
@@ -33,7 +33,8 @@ function clickSound() {
 }
 
 const main = $('#main'),
-  modal = $('#modal')
+  modal = $('#modal'),
+  explanation = $('#explanation')
 const botNames = ['', 'Nova', 'Pico', 'Orbit']
 const bot = (i) => ({ name: botNames[i], ai: true })
 const nameBox = (value, hint) =>
@@ -58,7 +59,7 @@ function notify(message) {
 }
 function render(html, focus = true) {
   main.innerHTML = html
-  if (focus && !modal.open) {
+  if (focus && !modal.open && !explanation.open) {
     const target = main.querySelector('h1,h2')
     if (target) {
       target.tabIndex = -1
@@ -81,6 +82,7 @@ function reset() {
   me = 0
   game = table = null
   auto = true
+  explanation.close()
   modal.close()
   notify('')
 }
@@ -322,7 +324,7 @@ function board() {
         ' Karten' +
         (r.draw ? ' · Losentscheid' : r.next.length ? ' · Stechen folgt' : '')
       : turn
-        ? 'Tippe auf einen Wert. Der höchste gewinnt.'
+        ? 'Der höchste Wert gewinnt. „?“ erklärt ihn.'
         : own === null
           ? 'Dein Stapel ist leer. Du schaust zu.'
           : 'Gleich werden die Karten aufgedeckt.'
@@ -352,7 +354,7 @@ function board() {
     <h1 aria-live="polite">${title}</h1><p>${subtitle}</p></div>`
   const yourCard =
     own !== null
-      ? card(own, turn, r?.col)
+      ? card(own, { play: turn, mark: r?.col })
       : `<div class="empty">${icon('deck')}${counts[me] ? 'Du setzt beim Stechen aus.' : 'Dein Stapel ist leer.'}</div>`
   render(`<section class="board ${r ? 'show' : ''}">${info}
     <div class="hand">${yourCard}</div>
@@ -367,15 +369,17 @@ function submit(col) {
     links[0].send({ rev: table.rev, col })
   } else if (pick(game, 0, col)) sync()
 }
-modal.addEventListener('close', () => {
-  modal.classList.remove('wide')
-  if (!me && game && !Object.keys(links).length) schedule()
-})
-modal.addEventListener('click', (e) => {
-  if (e.target !== modal) return
-  const b = modal.getBoundingClientRect()
-  if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) modal.close()
-})
+for (const d of [modal, explanation]) {
+  d.addEventListener('close', () => {
+    d.classList.remove('wide')
+    if (!modal.open && !explanation.open && !me && game && !Object.keys(links).length) schedule()
+  })
+  d.addEventListener('click', (e) => {
+    if (e.target !== d) return
+    const b = d.getBoundingClientRect()
+    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) d.close()
+  })
+}
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'name') return
   human = e.target.value
@@ -390,6 +394,7 @@ document.addEventListener('change', (e) => {
   }
 })
 document.addEventListener('keydown', (e) => {
+  if (explanation.open) return
   if (modal.open) {
     if ($('.inspect') && ['ArrowRight', 'ArrowLeft'].includes(e.key))
       $('.pager ' + (e.key === 'ArrowRight' ? 'button:last-child' : 'button:first-child')).click()
@@ -411,7 +416,10 @@ document.addEventListener('click', async (e) => {
       home()
       break
     case 'close':
-      modal.close()
+      el.closest('dialog').close()
+      break
+    case 'explain':
+      explain(Number(el.closest('.card').dataset.id), s)
       break
     case 'rules':
       rules()
@@ -484,7 +492,7 @@ document.addEventListener('click', async (e) => {
       $('[data-act=auto]').focus({ preventScroll: true })
       break
   }
-  if (modal.open && !me && game && !Object.keys(links).length) clearTimeout(timer)
+  if ((modal.open || explanation.open) && !me && game && !Object.keys(links).length) clearTimeout(timer)
 })
 const code = location.hash.slice(1)
 if (parseCode(code)) {

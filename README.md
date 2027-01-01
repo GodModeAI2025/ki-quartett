@@ -14,6 +14,10 @@
 - **Ohne KI** lässt einen Platz leer. Wenn alle da sind, schließe unbenutzte Einladungen und starte die Partie. Insgesamt müssen mindestens zwei Plätze besetzt sein.
 - Unter **Kartendeck** siehst du alle Karten. Pfeil links und rechts blättern in der Einzelansicht.
 
+## Was bedeutet ein Kartenwert?
+
+Tippe im Spiel oder im Kartendeck auf das **Fragezeichen neben einem Wert**. Du siehst eine Erklärung, den Wert dieser Karte und ein Beispiel für den Vergleich. Die Hilfe löst keinen Zug aus. Im Solospiel wartet die KI, während du liest. Im Mehrspielermodus läuft die Partie für die anderen weiter. Unter **Spielregeln** kannst du alle sechs Kategorien nachschlagen.
+
 ## Die Regeln
 
 Der Gastgeber beginnt. Der höchste Wert gewinnt, auch beim Preis. Bei der Veröffentlichung gewinnt der jüngste Monat. Unbegrenzt liegt über jeder Zahl. Fehlende Angaben verlieren gegen jeden bekannten Wert. Die Werte sind für das Spiel festgelegt und können von heutigen Tarifen und Messergebnissen abweichen.

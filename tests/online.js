@@ -46,6 +46,12 @@ try {
   }
   assert.equal(new Set(codes.slice(1)).size, 3)
   await act(host, 'start')
+  await wait(p[1], '.hand')
+  await act(p[1], 'explain3')
+  await act(host, 'explain3')
+  assert.equal(await p[2].locator('dialog[open]').count(), 0)
+  await Promise.all([p[1], host].map((page) => page.keyboard.press('Escape')))
+  assert.equal(await host.locator('button.stat').count(), 6)
   let turns = 0
   for (;;) {
     await Promise.all(p.map((page) => wait(page, '.board:not(.show)')))

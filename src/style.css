@@ -407,8 +407,37 @@ footer svg {
   min-height: 2.01em;
   white-space: nowrap;
 }
-.stat + .stat {
+.stat + .stat,
+.value-row + .value-row {
   border-top: 1px solid #13132c44;
+}
+.value-row {
+  display: flex;
+  align-items: stretch;
+}
+.value-row .stat {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+}
+.explain {
+  flex: 0 0 42px;
+  min-height: 38px;
+  border-radius: 8px;
+  margin-left: 4px;
+  color: #51408c;
+}
+.explain:hover:enabled,
+.explain:focus-visible {
+  background: #e3dcff;
+  color: #372571;
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.explain .icon {
+  width: 21px;
+  height: 21px;
 }
 .stat .icon {
   width: 1.04em;
@@ -417,6 +446,7 @@ footer svg {
 .stat b {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 dialog {
   background: var(--panel);
@@ -461,6 +491,45 @@ li::marker {
 }
 dialog p {
   color: var(--muted);
+}
+details {
+  border-top: var(--border);
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--gold);
+  font-weight: 800;
+}
+details:last-of-type {
+  border-bottom: var(--border);
+  margin-bottom: 16px;
+}
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  margin-bottom: 18px;
+}
+.reading b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.example {
+  margin: 16px 0;
+  padding-left: 14px;
+  border-left: 3px solid var(--gold);
+  color: var(--paper);
+}
+.missing {
+  margin-bottom: 18px;
+}
+#explanation .round {
+  flex-shrink: 0;
 }
 .wide {
   width: min(94%, 1020px);

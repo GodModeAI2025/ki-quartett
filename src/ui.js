@@ -35,19 +35,69 @@ export function art(id) {
   const pos = id >> 2
   return `<div class="art"><div class="crew${(id % 4) + 1}" style="background-position:${(pos % 3) * 50}% ${Math.floor(pos / 3) * 50}%"></div></div>`
 }
-export function card(id, play = false, mark = -1) {
+const explanations = [
+  [
+    'Die Punkte fassen zusammen, wie gut die KI verschiedene Testaufgaben löst, etwa beim Rechnen, Programmieren und logischen Denken.',
+    '65 Punkte schlagen 59. Die Zahl ist kein IQ-Wert.',
+  ],
+  [
+    '„tok/s“ bedeutet Tokens pro Sekunde. Ein Token ist ein Textbaustein, zum Beispiel ein Wort, ein Teil davon oder ein Satzzeichen.',
+    'Bei 120 tok/s gibt die KI in zwei Sekunden etwa 240 Tokens aus. 120 tok/s schlagen 97 tok/s.',
+  ],
+  [
+    'So viel kostet es im Durchschnitt, eine Testaufgabe von der KI bearbeiten zu lassen. Die Karte zeigt den Betrag in US-Dollar.',
+    'Hier gewinnt der höhere Preis. 4,00 $ schlagen also 1,01 $, auch wenn die zweite KI günstiger ist.',
+  ],
+  [
+    'Wie offen ist das Modell? Punkte gibt es zum Beispiel dafür, dass andere die KI selbst betreiben dürfen und der Anbieter erklärt, mit welchen Daten und Methoden er sie trainiert hat.',
+    'Die Skala reicht von 0 bis 100. 83 Punkte schlagen 44. Die Zahl sagt nichts darüber aus, wie oft die KI richtig antwortet.',
+  ],
+  [
+    'Monat und Jahr zeigen, wann diese Version des Modells erschienen ist. Eine ältere Version derselben KI kann eine eigene Karte haben.',
+    'Die neuere Version gewinnt. Dezember 2026 schlägt November 2026. Im selben Monat und Jahr liegen beide gleichauf.',
+  ],
+  [
+    'Ein Prompt ist eine Anfrage an die KI, etwa „Erkläre mir den Regenbogen“. Die Zahl zeigt, wie viele Anfragen das jeweilige Angebot pro Woche erlaubt.',
+    '240 Anfragen schlagen 120. „Unbegrenzt“ schlägt jede Zahl. 0 bedeutet, dass keine Anfragen enthalten sind.',
+  ],
+]
+
+function meaning(i) {
+  const [definition, example] = explanations[i]
+  return `<p>${definition}</p><p class="example">${example}</p>`
+}
+
+export function explain(id, i) {
+  const { name, stats } = cards[id]
+  const d = $('#explanation')
+  const missing =
+    stats[i] === null
+      ? '<p class="missing">„k. A.“ bedeutet „keine Angabe“. Der Wert fehlt und verliert gegen jeden bekannten Wert, auch gegen 0.</p>'
+      : ''
+  d.innerHTML = `<div class="dialoghead"><h2 id="categoryTitle">${categories[i]}</h2>${btn('close', icon('close'), 'round', 'Schließen')}</div>
+    <div class="reading">${icon(i)}${name}<b>${display(stats[i], i)}</b></div>
+    ${meaning(i)}${missing}${btn('close', icon('back') + 'Zurück zur Karte', 'small')}`
+  d.showModal()
+}
+
+export function card(id, { play = false, mark = -1, preview = false } = {}) {
   const { maker, name, code, stats } = cards[id]
   const tag = play ? 'button' : 'div'
-  return `<article class="card">
+  const rows = categories.map((label, i) => {
+    const stat = `<${tag} class="stat ${i === mark ? 'hit' : ''}" ${play ? 'data-act="pick' + i + '"' : ''}>${icon(i)}${label}<b>${display(stats[i], i)}</b>${play ? icon('arrow') : ''}</${tag}>`
+    if (preview) return stat
+    return `<div class="value-row">${stat}${btn('explain' + i, icon('rules'), 'explain', label + ' erklären')}</div>`
+  })
+  return `<article class="card" data-id="${id}">
     <div class="face"><span>${code}</span><div><small>${maker}</small><b>${name}</b></div></div>
     ${art(id)}
-    <div class="stats">${categories.map((name, i) => `<${tag} class="stat ${i === mark ? 'hit' : ''}" ${play ? 'data-act="pick' + i + '"' : ''}>${icon(i)}${name}<b>${display(stats[i], i)}</b>${play ? icon('arrow') : ''}</${tag}>`).join('')}</div>
+    <div class="stats">${rows.join('')}</div>
   </article>`
 }
 
 export function landing() {
   $('#main').replaceChildren($('#home').content.cloneNode(true))
-  $('.fanned').innerHTML = [32, 8, 35].map((i) => card(i)).join('')
+  $('.fanned').innerHTML = [32, 8, 35].map((i) => card(i, { preview: true })).join('')
   $('[data-act=create]').innerHTML = icon('plus') + 'Spiel erstellen' + icon('arrow')
   $('[data-act=join]').innerHTML = icon('join') + 'Spiel beitreten'
   $('[data-act=quick]').innerHTML = icon('bot') + 'Sofort gegen KI spielen'
@@ -86,11 +136,13 @@ export function rules() {
     'Spielregeln',
     `<ol>
   <li><b>Tisch eröffnen.</b> Spiele direkt gegen drei KIs oder erstelle eine Partie. Schicke jedem Gast einen eigenen Einladungslink. Freie Plätze kannst du mit KI besetzen.</li>
-  <li><b>Trumpf wählen.</b> Alle bekommen gleich viele Karten. Der Gastgeber beginnt. Bist du am Zug, tippe auf einen der sechs Werte deiner obersten Karte.</li>
+  <li><b>Trumpf wählen.</b> Alle bekommen gleich viele Karten. Der Gastgeber beginnt. Tippe auf einen Wert, um ihn zu spielen. Das Fragezeichen daneben erklärt ihn, ohne einen Zug auszulösen.</li>
   <li><b>Vergleichen.</b> Alle decken gleichzeitig auf. Der höchste Wert gewinnt, auch beim Preis. Beim Datum gewinnt der neueste Monat. „Unbegrenzt“ schlägt jede Zahl, „k. A.“ verliert gegen jeden bekannten Wert.</li>
   <li><b>Gleichstand?</b> Nur die Führenden legen in derselben Kategorie nach. Wer keine Karte mehr hat, kann nicht nachlegen. Kann niemand nachlegen, entscheidet das Los unter den Führenden.</li>
   <li><b>Karten gewinnen.</b> Wer den Stich gewinnt, bekommt alle aufgedeckten Karten gemischt unter den eigenen Stapel und wählt als Nächstes.</li>
   <li><b>Spielende.</b> Klassisch gewinnt, wer alle 36 Karten hat. Im Kurzspiel gewinnt nach zwölf Stichen der größte Stapel. Gleichstand bedeutet einen geteilten Sieg.</li></ol>
-  <p>Die Werte sind feste Spielwerte. „tok/s“ steht für ausgegebene Tokens pro Sekunde. Preise und Wochenkontingente können je nach Angebot abweichen.</p>`,
+  <h3>Was bedeuten die Werte?</h3>
+  ${categories.map((label, i) => `<details><summary>${label}</summary>${meaning(i)}</details>`).join('')}
+  <p>„k. A.“ bedeutet „keine Angabe“. Die Karten zeigen feste Spielwerte. Preise und Wochenkontingente können je nach Angebot abweichen.</p>`,
   )
 }
