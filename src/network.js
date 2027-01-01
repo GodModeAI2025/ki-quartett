@@ -68,6 +68,8 @@ export function validTable(m) {
   )
 }
 
+// Nur Karten-IDs werden übertragen. Alle müssen mit denselben Werten spielen.
+const deck = '2027-01-01.2'
 export function connect(code, host, events) {
   const { key, seat } = parseCode(code)
   let channel
@@ -89,7 +91,10 @@ export function connect(code, host, events) {
           } catch {
             return
           }
-          if (msg && typeof msg === 'object') events.receive(msg)
+          if (!msg || typeof msg !== 'object') return
+          if (msg.deck !== deck)
+            return events.down('Unterschiedliche Kartendecks. Bitte beide Seiten neu laden und neu einladen.')
+          events.receive(msg)
         }
         events.open()
       },
@@ -102,7 +107,7 @@ export function connect(code, host, events) {
     end: () => wire.end(),
     send(msg) {
       try {
-        channel.send(JSON.stringify(msg))
+        channel.send(JSON.stringify({ ...msg, deck }))
       } catch {
         events.down('Übertragung fehlgeschlagen.')
       }

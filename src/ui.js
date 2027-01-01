@@ -1,3 +1,4 @@
+import { reading } from './readings.js'
 import { categories, cards, display } from './cards.js'
 
 const paths = {
@@ -41,7 +42,7 @@ const explanations = [
     '65 Punkte schlagen 59. Die Zahl ist kein IQ-Wert.',
   ],
   [
-    '„tok/s“ bedeutet Tokens pro Sekunde. Ein Token ist ein Textbaustein, zum Beispiel ein Wort, ein Teil davon oder ein Satzzeichen.',
+    '„tok/s“ bedeutet Tokens pro Sekunde. Ein Token ist ein Textbaustein, etwa ein Wortteil. Das Tempo hängt vom Dienst, von der Länge der Anfrage und von der Auslastung ab.',
     'Bei 120 tok/s gibt die KI in zwei Sekunden etwa 240 Tokens aus. 120 tok/s schlagen 97 tok/s.',
   ],
   [
@@ -67,32 +68,38 @@ function meaning(i) {
   return `<p>${definition}</p><p class="example">${example}</p>`
 }
 
-function calculation({ stats, openness }, i) {
+function calculation(card, i) {
+  const { stats, openness, code } = card
   const n = stats[i]
+  const missing =
+    '<p class="missing">„k. A.“ bedeutet „keine Angabe“. Der Wert fehlt und verliert gegen jeden bekannten Wert, auch gegen 0. Das Spiel schätzt ihn nicht.</p>'
+  if (i <= 2) return (n === null ? missing : '') + reading(card, i)
   if (n === null)
-    return '<p class="missing">„k. A.“ bedeutet „keine Angabe“. Der Wert fehlt und verliert gegen jeden bekannten Wert, auch gegen 0. Das Spiel schätzt ihn nicht.</p>'
+    return (
+      missing +
+      (i === 5
+        ? '<p>Für Grok 5 ist kein passendes Wochenkontingent belegt. Das Limit von Grok 4.7 gilt nicht automatisch für Grok 5.</p>'
+        : '<p>Für dieses Modell liegt keine vollständige Bewertung der Offenheit vor.</p>')
+    )
   let text
-  if (i === 0)
-    text =
-      'Wissensarbeit, Programmieren, Wissenschaft und allgemeine Aufgaben zählen je 25 %. Die einzelnen Tests innerhalb eines Bereichs zählen unterschiedlich viel.<br>Rechenbeispiel mit fiktiven Punkten<br><b>(70 + 50 + 80 + 60) ÷ 4 = 65</b><br>Für diese Karte liegt nur das Gesamtergebnis vor. Die vier Teilwerte fehlen.'
-  if (i === 1)
-    text = `Pro Anfrage zählen die ausgegebenen Tokens geteilt durch die gesamte Dauer. Die Karte zeigt den Durchschnitt. Die Einzelmessungen fehlen.<br>Beispiel mit diesem Tempo<br><b>${n * 2} Tokens ÷ 2 Sekunden = ${n} tok/s</b>`
-  if (i === 2)
-    text =
-      'Für Eingabe, zwischengespeicherte Eingabe und Ausgabe gilt jeweils Menge × Tarif. Die Summe wird durch die Zahl der Aufgaben geteilt. Die Testreihen zählen wie bei Intelligenz unterschiedlich stark.<br>Beispiel mit erfundenen Kosten<br><b>(2 $ + 1 $ + 5 $) ÷ 20 Aufgaben = 0,40 $</b><br>Für diese Karte fehlen Verbrauch und Einzeltarife. Gespeichert ist der Durchschnitt.'
   if (i === 3) {
     if (!openness)
       text = `Nur der Endwert ist bekannt. Zurückgerechnet entspricht er etwa <b>${n} ÷ 100 × 18 ≈ ${Math.round((n * 18) / 100)} Punkten</b>. Wie sie sich bei dieser Version verteilen, ist unbekannt.`
     else {
       const [access, data, method] = openness.map((v) => v.toLocaleString('de-DE'))
+      const [pre, preLicense, post, postLicense] = card.training
       text = `Zugang und Lizenz · <b>${access} / 6</b><br>Trainingsdaten · <b>${data} / 6</b><br>Trainingsverfahren · <b>${method} / 6</b><br><b>(${access} + ${data} + ${method}) ÷ 18 × 100 ≈ ${n}</b><br>Das Spiel rundet erst am Ende auf ganze Punkte.`
+      text += `<br><br><b>Wie zählen die Trainingsdaten?</b><br>Je Phase gibt es bis zu 3 Punkte für Zugang und 3 für die Nutzungsrechte.<br>Grundtraining · ${pre} + ${preLicense}<br>Nachtraining · ${post} + ${postLicense}<br><b>(${pre} + ${preLicense} + ${post} + ${postLicense}) ÷ 2 = ${data}</b>`
     }
   }
   if (i === 4)
-    text = `Das Spiel vergleicht zuerst das Jahr und dann den Monat. Dafür speichert es beide als eine Zahl.<br><b>${Math.floor(n / 100)} × 100 + ${n % 100} = ${n}</b><br>Der genaue Tag spielt keine Rolle.`
-  if (i === 5)
-    text =
-      'Die Karte übernimmt das Wochenlimit eines Angebots direkt. Es lässt sich weder aus dem Preis noch aus der Leistung des Modells ableiten. Je nach Tarif kann es anders ausfallen.'
+    text = `Das Spiel vergleicht zuerst das Jahr und dann den Monat. Dafür speichert es beide als eine Zahl.<br><b>${Math.floor(n / 100)} × 100 + ${n % 100} = ${n}</b><br>Der genaue Tag spielt keine Rolle.${code === 'E4' ? ' Bei Apertus zählt die Freigabe der Version 1.5 am 24. Juli 2026.' : ''}`
+  if (i === 5) {
+    const current = !['A2', 'A3', 'B1', 'D3', 'D4', 'E1', 'E2', 'E3', 'G1', 'H4'].includes(code)
+    text = current
+      ? 'Vergleichstarif Pro (2×) · Abruf 01.01.2027. Für diesen Tarif gibt es ein eigenes Wochenlimit. Die Zahlen sind Näherungswerte. Ein anderes Abo kann mehr oder weniger Anfragen erlauben.'
+      : 'Bisheriger Kartenwert. Für diese Version fehlt ein aktuelles Kontingent im Vergleichstarif. Der Anbieter und das Abo bestimmen das Limit.'
+  }
   return `<div class="example"><h3>So entsteht der Wert</h3>${text}</div>`
 }
 
@@ -125,7 +132,7 @@ export function explain(id, i, reveal) {
     <p>Beispiel mit Karte D3<br><b>(6 + 3 + 6) ÷ 18 × 100 ≈ 83</b></p></details>`
         : ''
     }
-    <p>${explanations[i][1]}</p>${btn('close', icon('back') + 'Zurück', 'small')}`
+    ${i >= 3 ? '<p>' + explanations[i][1] + '</p>' : ''}${btn('close', icon('back') + 'Zurück', 'small')}`
   d.showModal()
   d.scrollTop = 0
 }
@@ -195,6 +202,6 @@ export function rules() {
   <p>Für jeden bekannten Wert zählt die KI, wie viele andere Karten er schlägt. Pro Kategorie addiert sie eine Zufallszahl von 0 bis unter 10 und wählt die höchste Summe. Dieser Zufall beeinflusst nur die Wahl. Im Stich zählt allein der Kartenwert.</p>
   <h3>Was bedeuten die Werte?</h3>
   ${categories.map((label, i) => `<details><summary>${label}</summary>${meaning(i)}</details>`).join('')}
-  <p>„k. A.“ bedeutet „keine Angabe“. Die Karten zeigen feste Spielwerte. Preise und Wochenkontingente können je nach Angebot abweichen. Tippe auf „?“ an der Karte für den Rechenweg oder auf einen aufgedeckten Wert für den Vergleich.</p>`,
+  <p>„k. A.“ bedeutet „keine Angabe“. Die Karten zeigen feste Spielwerte. Messdaten vom 1. Januar 2027 ergänzen das Deck. Wo die Testreihe unvollständig ist, bleibt der bisherige Wert stehen. Die Hilfe kennzeichnet ihn. Preise und Wochenkontingente können je nach Angebot abweichen. Tippe auf „?“ an der Karte für den Rechenweg oder auf einen aufgedeckten Wert für den Vergleich.</p>`,
   )
 }

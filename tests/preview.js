@@ -11,7 +11,8 @@ try {
   const issues = []
   page.on('pageerror', (e) => issues.push(e.message))
   await page.addInitScript(() => {
-    let n = 137
+    // Nach dem ersten verlorenen Stich bleiben alle vier bis Stich 9 im Spiel.
+    let n = 1185044669
     Math.random = () => (n = (16807 * n) % 2147483647) / 2147483647
   })
   await page.goto(url)

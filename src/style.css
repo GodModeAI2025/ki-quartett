@@ -532,6 +532,55 @@ details:last-of-type {
 #explanation details p {
   margin-bottom: 12px;
 }
+.measure {
+  margin-top: 16px;
+}
+.measure h3,
+.measure h4 {
+  color: var(--gold);
+  margin: 14px 0 6px;
+}
+.measure .stamp {
+  color: var(--paper);
+  font-size: 15px;
+  margin-bottom: 10px;
+}
+.measures,
+.math {
+  margin: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+.measures > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: var(--border);
+  padding: 6px 0;
+}
+.measures dd {
+  margin: 0;
+  text-align: right;
+  flex: none;
+  font-weight: 800;
+}
+.math {
+  border-radius: 9px;
+  padding: 10px;
+  background: #14142f;
+  color: var(--gold);
+  font-weight: 800;
+}
+.measure details {
+  margin-top: 12px;
+}
+@media (max-width: 430px) {
+  .measures,
+  .math {
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+}
 .example h3,
 .info strong {
   color: var(--gold);
