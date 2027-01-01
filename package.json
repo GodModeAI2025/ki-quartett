@@ -1,0 +1,17 @@
+{
+  "name": "ki-quartett",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs --check && node --test tests/game.test.js",
+    "qa": "npm test && node tests/browser.js",
+    "online": "node tests/online.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}

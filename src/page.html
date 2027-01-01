@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src HASHES; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14142e">
+<meta name="description" content="36 KI-Modelle im Kartenduell. Wähle die stärkste Kategorie und spiele mit bis zu drei Freunden oder gegen den Computer.">
+<title>KI-Quartett · Das Kartenduell</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffcb47'/%3E%3Crect x='4' y='8' width='24' height='16' rx='8' fill='%23191633'/%3E%3Cpath stroke='%23ffcb47' stroke-linecap='round' stroke-width='3' d='M12 14v4m8-4v4'/%3E%3C/svg%3E">
+<!-- LICENSE -->
+<style>STYLES</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"></div>
+<header>
+<button class="brand" data-act="home" aria-label="KI-Quartett, Startseite">
+<svg viewBox="0 0 52 46" aria-hidden="true"><g fill="#ffc94c" stroke="#ffc94c" stroke-width="3">
+<path d="M26 12V6"/><circle cx="26" cy="5" r="2.8"/><rect x="7" y="12" width="38" height="28" rx="12"/><path d="M1 22v8m50-8v8"/></g>
+<rect x="10" y="17" width="32" height="18" rx="9" fill="#17152d"/><path d="M20 24v4m12-4v4" stroke="#fff3cd" stroke-linecap="round" stroke-width="4"/></svg>
+KI-Quartett</button>
+<nav aria-label="Spielmenü">
+<button data-act="deck"></button>
+<button data-act="rules"></button>
+<button data-act="audio"></button>
+</nav>
+</header>
+<main id="main"><noscript>Bitte aktiviere JavaScript zum Spielen.</noscript></main>
+<div id="status" role="status"></div>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<template id="home">
+<div class="landing">
+<section class="intro">
+<h1><span class="sr">KI-Quartett</span>
+<svg class="title" aria-hidden="true" viewBox="0 0 510 203">
+<defs>
+<path id="K" d="M0 0H43V38L74 0H123L76 51L108 103H59L42 68V103H0ZM124 0H167V103H124Z"/>
+<g id="letters" fill-rule="evenodd">
+<path d="M32 0C8 0 0 9 0 29V53C0 74 9 82 31 82H45L49 90H70L62 76Q67 70 67 52V29C67 9 58 0 32 0ZM27 25Q27 19 34 19T41 25V56Q41 63 34 63T27 56Z"/>
+<path d="M72 1H98V56Q98 63 105 63T112 56V1H138V53Q138 82 105 82T72 53Z"/>
+<path d="M154 1H194L209 81H182L181 69H166L165 81H139ZM173 17L168 51H179L175 17Z"/>
+<path d="M211 1H251Q278 1 278 24Q278 40 265 43Q275 46 276 58L278 81H251L250 60Q250 52 243 52H237V81H211ZM237 19V35H243Q251 35 251 27T243 19Z"/>
+<path id="T" d="M280 1H338V22H322V81H296V22H280Z"/>
+<path d="M342 1H397V21H367V32H394V50H367V61H397V81H342Z"/>
+<use href="#T" x="121"/><use href="#T" x="182"/>
+</g></defs>
+<g transform="translate(30 3) skewX(-10)">
+<use href="#K" y="7" fill="#dc592a"/><use href="#K" fill="#ffca48"/>
+<g fill="#ff6944">
+<path d="M180 63L406 32L180 88Z"/><path d="M180 45L370 32L180 56Z" fill="#ffc848"/><path d="M180 95L348 57L209 103H180Z" fill="#ac95fa"/>
+<path fill="#ffc848" d="M422 0C421 20 430 25 456 26C430 32 423 40 418 62C416 40 410 34 384 33C409 27 416 21 422 0Z"/>
+<path fill="#fff3d4" d="M469 43Q469 60 488 60Q469 63 467 80Q466 62 448 62Q465 61 469 43Z"/></g></g>
+<g transform="translate(15 116) skewX(-10) scale(.94 .87)">
+<use href="#letters" y="8" fill="#a388ec"/><use href="#letters" y="4" fill="#bba5ff"/><use href="#letters" fill="#fff3d8"/>
+</g>
+</svg></h1>
+<p>Wähle die stärkste Kategorie und schnapp dir die Karten deiner Gegner.</p>
+<div class="actions">
+<button class="primary" data-act="create"></button>
+<button class="secondary" data-act="join"></button>
+<button class="quick" data-act="quick"></button>
+</div>
+</section>
+<div class="fan" aria-hidden="true">
+<svg class="orbit" viewBox="0 0 720 680">
+<defs>
+<path id="glint" d="M0-32C2-5 5-3 24 0C5 3 2 5 0 32C-2 5-5 3-24 0C-5-3-2-5 0-32Z"/>
+</defs>
+<g fill="none" stroke="#b09af8" opacity=".38" stroke-width="1.2">
+<ellipse cx="360" cy="330" rx="364" ry="155" transform="rotate(-32 360 330)"/>
+<ellipse cx="360" cy="330" rx="393" ry="201" transform="rotate(-32 360 330)" stroke-dasharray="3 9"/>
+</g>
+<g transform="translate(539 60) rotate(-23)" stroke="#16142d" stroke-width="3"><circle r="34" fill="#b89aff"/>
+<path d="M-32-9Q5-1 32-9M-29 17Q6 24 29 17" stroke="#7b61d1" stroke-width="5" fill="none"/>
+<path d="M-34-4C-88 1-51 8 0 8S86 0 34-4V-9C100-5 86 17 0 17S-100-5-34-9Z" fill="#f3d996"/></g>
+<use href="#glint" x="95" y="128" fill="#ffc848"/><use href="#glint" x="640" y="533" fill="#ffc848"/>
+<use href="#glint" transform="translate(136 98) scale(.44)" fill="#fff0d6"/>
+<use href="#glint" transform="translate(654 155) scale(.48)" fill="#b9a2ff"/>
+<use href="#glint" transform="translate(598 565) scale(.45)" fill="#fff0d6"/>
+<use href="#glint" transform="translate(98 581) scale(.58)" fill="#ff7758"/>
+</svg>
+<div class="fanned"></div>
+</div>
+</div>
+<footer></footer>
+</template>
+SCRIPTS
+</body></html>

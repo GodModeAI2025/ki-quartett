@@ -1,0 +1,101 @@
+import { chromium, firefox, webkit } from 'playwright'
+import { createServer } from 'node:http'
+import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import assert from 'node:assert/strict'
+
+const file = readFileSync('index.html'),
+  issues = new Set()
+const server = createServer((req, res) => {
+  res.setHeader('content-type', 'text/html; charset=utf-8')
+  res.end(file)
+})
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+const local = pathToFileURL(process.cwd() + '/index.html').href
+const urls = process.env.URL_GAME
+  ? [process.env.URL_GAME]
+  : [local, 'http://127.0.0.1:' + server.address().port + '/']
+try {
+  for (const engine of [chromium, firefox, webkit]) {
+    const browser = await engine.launch()
+    try {
+      for (const url of urls) {
+        const mobile = url !== local
+        const page = await browser.newPage({
+          viewport: mobile ? { width: 375, height: 812 } : { width: 1366, height: 850 },
+          hasTouch: mobile,
+          reducedMotion: 'reduce',
+        })
+        page.setDefaultTimeout(7500)
+        const button = (id) => page.locator('[data-act="' + id + '"]').last()
+        const press = (id) => (mobile ? button(id).tap() : button(id).click())
+        const snapshot = async (step) => {
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+          assert(overflow <= 1, step + ' läuft seitlich über, ' + overflow + ' px')
+          if (engine !== chromium) return
+          const a11y = await page.evaluate(async () =>
+            (await window.axe.run({ runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })).violations.map(
+              (v) => v.id + ' ' + v.nodes[0].target + ' ' + v.nodes[0].failureSummary,
+            ),
+          )
+          a11y.forEach((error) => issues.add(step + ' ' + error))
+        }
+        page.on('pageerror', (err) => issues.add(err.message))
+        page.on('websocket', () => issues.add('Vermittlung im Solospiel'))
+        await page.goto(url)
+        await button('quick').waitFor()
+        if (engine === chromium) await page.evaluate(readFileSync('node_modules/axe-core/axe.min.js', 'utf8'))
+        await snapshot('Start')
+        await press('audio')
+        await press('rules')
+        await snapshot('Regeln')
+        await page.keyboard.press('Escape')
+        await press('deck')
+        assert.equal(await page.locator('.gallery button').count(), 36)
+        await snapshot('Deck')
+        await press('see34')
+        assert.equal(await page.locator('#modal .face b').textContent(), 'Grok 5')
+        await page.keyboard.press('ArrowRight')
+        assert.equal(await page.locator('#modal .face b').textContent(), 'GPT-6.3 Astra')
+        await snapshot('Karte')
+        await press('close')
+        await press('join')
+        await page.fill('#code', 'ungültig')
+        await press('connect')
+        assert.match(await page.innerText('#joining'), /Prüfe/)
+        await snapshot('Beitreten')
+        await press('home')
+        await press('create')
+        await page.fill('#name', 'Test 1')
+        for (const n of [1, 2, 3]) await press('toggle' + n)
+        assert(await button('start').isDisabled())
+        await press('toggle2')
+        await snapshot('Tisch')
+        await press('start')
+        assert.equal(await page.locator('.score').count(), 2)
+        assert.equal(await page.locator('button.stat').count(), 6)
+        await snapshot('Klassisch')
+        await press('home')
+        await press('leave')
+        await press('quick')
+        await snapshot('Kurzspiel')
+        if (mobile) await press('pick1')
+        else {
+          await button('pick1').focus()
+          await page.keyboard.press('Enter')
+        }
+        await press('auto')
+        assert.equal(await page.locator('.score b').count(), 4)
+        await snapshot('Vergleich')
+        await press('next')
+        await page.close()
+        console.log(engine.name(), browser.version(), url === local ? 'Datei' : 'Website', 'OK')
+      }
+    } finally {
+      await browser.close()
+    }
+  }
+} finally {
+  server.close()
+}
+assert.deepEqual([...issues], [])
